@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Homara SMS">
+<title>Homara SMS</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F5F3EE;--surface:#FFFFFF;--border:rgba(0,0,0,0.1);
+  --text-primary:#1A1A18;--text-secondary:#6B6B65;--text-hint:#A8A8A2;
+  --accent:#1A1A18;--accent-fg:#FFFFFF;--success:#2D7A4F;--success-bg:#EAF3DE;
+  --warn:#8A6D1F;--error:#C0392B;
+  --radius:16px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);min-height:100vh;padding:env(safe-area-inset-top,20px) 0 env(safe-area-inset-bottom,40px)}
+.app{width:100%;max-width:420px;margin:0 auto;padding:24px 20px 40px;display:flex;flex-direction:column;gap:14px}
+.header{display:flex;align-items:center;justify-content:space-between;padding:8px 0 4px}
+.logo{font-family:'DM Mono',monospace;font-size:11px;font-weight:500;letter-spacing:0.12em;color:var(--text-secondary);text-transform:uppercase}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--success)}
+.card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:18px 20px}
+.lbl{font-size:11px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-hint);margin-bottom:10px}
+.lbl-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.lbl-row .lbl{margin-bottom:0}
+.link-btn{background:none;border:none;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;letter-spacing:0.04em;color:var(--text-secondary);text-transform:uppercase;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.link-btn:active{color:var(--text-primary)}
+.divider{height:0.5px;background:var(--border);margin:12px 0}
+.upload-zone{border:1.5px dashed var(--border);border-radius:12px;padding:32px 20px;text-align:center;cursor:pointer;transition:border-color 0.2s}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--text-secondary)}
+.upload-zone input{display:none}
+.upload-title{font-size:15px;font-weight:500;color:var(--text-primary);margin:10px 0 4px}
+.upload-sub{font-size:12px;color:var(--text-hint)}
+.upload-format{font-size:11px;font-family:'DM Mono',monospace;color:var(--text-hint);margin-top:10px;background:var(--bg);border-radius:8px;padding:8px 12px;display:inline-block;line-height:1.6}
+.file-status{margin-top:10px;font-size:13px;color:var(--success);display:none;line-height:1.6}
+.progress-row{display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);margin-bottom:6px}
+.progress-bg{height:4px;background:var(--bg);border-radius:100px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);border-radius:100px;transition:width 0.4s}
+.contact-row{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.avatar{width:46px;height:46px;border-radius:50%;background:var(--bg);border:0.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500;color:var(--text-secondary);flex-shrink:0}
+.contact-name{font-size:17px;font-weight:500;color:var(--text-primary)}
+.contact-street{font-size:13px;color:var(--text-secondary);margin-top:2px}
+.contact-phone{font-family:'DM Mono',monospace;font-size:13px;color:var(--text-secondary);margin-top:2px}
+.msg-bubble{background:var(--bg);border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.7;color:var(--text-primary);white-space:pre-wrap;word-break:break-word}
+.highlight{font-weight:500;color:var(--success)}
+.missing{font-weight:500;color:var(--error)}
+textarea{font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.65;color:var(--text-primary);border:none;outline:none;width:100%;background:transparent;resize:none;height:170px}
+textarea::placeholder{color:var(--text-hint)}
+.tmpl-hint{font-size:11px;color:var(--text-hint);font-family:'DM Mono',monospace;line-height:1.7}
+.btn-primary{width:100%;padding:16px;background:var(--accent);color:var(--accent-fg);border:none;border-radius:var(--radius);font-family:'DM Sans',sans-serif;font-size:16px;font-weight:500;cursor:pointer;transition:opacity 0.15s,transform 0.1s;display:flex;align-items:center;justify-content:center;gap:8px;-webkit-tap-highlight-color:transparent}
+.btn-primary:active{opacity:0.8;transform:scale(0.98)}
+.btn-secondary{flex:1;padding:14px;background:var(--surface);color:var(--text-secondary);border:0.5px solid var(--border);border-radius:var(--radius);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.btn-secondary:active{background:var(--bg)}
+.btn-row{display:flex;gap:10px}
+.hint{font-size:12px;color:var(--text-hint);text-align:center;line-height:1.6}
+.done-card{text-align:center;padding:40px 20px}
+.done-icon{width:56px;height:56px;border-radius:50%;background:var(--success-bg);display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.done-title{font-size:20px;font-weight:500;color:var(--text-primary);margin-bottom:6px}
+.done-sub{font-size:14px;color:var(--text-secondary)}
+.toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--text-primary);color:#fff;font-size:13px;padding:10px 18px;border-radius:100px;opacity:0;transition:opacity 0.2s,transform 0.2s;pointer-events:none;white-space:nowrap;z-index:100}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.screen{display:none}
+.screen.active{display:flex;flex-direction:column;gap:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <span class="logo">Homara SMS</span>
+    <div class="dot"></div>
+  </div>
+
+  <!-- SCREEN 1: Setup -->
+  <div class="screen active" id="screen-setup">
+    <div class="card">
+      <div class="lbl-row">
+        <div class="lbl">Message template</div>
+        <button class="link-btn" onclick="resetTemplate()">Reset</button>
+      </div>
+      <textarea id="template" placeholder="Hi {Name}, I just drove past your property on {Street}..."></textarea>
+      <div class="divider"></div>
+      <div class="tmpl-hint">{Name} &rarr; contact's name<br>{Street} &rarr; their street</div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Upload contacts</div>
+      <div class="upload-zone" id="dropzone" onclick="document.getElementById('csvFile').click()">
+        <input type="file" id="csvFile" accept=".csv,text/csv" onchange="handleFile(this.files[0])">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" style="color:var(--text-hint);margin:0 auto">
+          <path d="M12 16V8M12 8L9 11M12 8L15 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M3 15v2a4 4 0 0 0 4 4h10a4 4 0 0 0 4-4v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <div class="upload-title">Tap to upload CSV</div>
+        <div class="upload-sub">Your contacts list</div>
+        <div class="upload-format">Name, Street, Mobile</div>
+      </div>
+      <div class="file-status" id="file-status"></div>
+    </div>
+
+    <button class="btn-primary" onclick="startSending()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <path d="M5 12h14M13 6l6 6-6 6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Start sending
+    </button>
+    <p class="hint">iMessage will open pre-filled for each contact.<br>Tap Send in iMessage, then come straight back.</p>
+  </div>
+
+  <!-- SCREEN 2: Sending -->
+  <div class="screen" id="screen-sending">
+    <div class="card">
+      <div class="progress-row">
+        <span id="prog-label">Contact 1 of 0</span>
+        <span id="prog-pct">0%</span>
+      </div>
+      <div class="progress-bg">
+        <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Sending to</div>
+      <div class="contact-row">
+        <div class="avatar" id="contact-avatar">?</div>
+        <div>
+          <div class="contact-name" id="contact-name">&mdash;</div>
+          <div class="contact-street" id="contact-street">&mdash;</div>
+          <div class="contact-phone" id="contact-phone">&mdash;</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="lbl">Message preview</div>
+      <div class="msg-bubble" id="msg-preview"></div>
+    </div>
+
+    <button class="btn-primary" onclick="openSMS()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <path d="M22 2L11 13" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Open in Messages
+    </button>
+
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="skipContact()">Skip this contact</button>
+      <button class="btn-secondary" onclick="resetApp()">Start over</button>
+    </div>
+    <p class="hint">After sending in iMessage, come back here and the next contact will be ready.</p>
+  </div>
+
+  <!-- SCREEN 3: Done -->
+  <div class="screen" id="screen-done">
+    <div class="card done-card">
+      <div class="done-icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+          <path d="M5 13l4 4L19 7" stroke="#2D7A4F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="done-title">All done!</div>
+      <div class="done-sub" id="done-sub">All messages sent.</div>
+    </div>
+    <button class="btn-primary" onclick="resetApp()">Start a new campaign</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_TEMPLATE = "Hi {Name}, I just drove past your property on {Street}. Two families recently missed out on two properties we sold, and I'm helping them buy off-market. Would you consider selling yours off-market?\nMauricio, Harcourts Property Hub";
+
+let contacts = [];
+let current = 0;
+let template = '';
+let sent = 0;
+let skipped = 0;
+
+/* ---------- template persistence ---------- */
+
+function loadTemplate() {
+  let saved = null;
+  try { saved = localStorage.getItem('homara_template'); } catch (e) {}
+  document.getElementById('template').value = saved || DEFAULT_TEMPLATE;
+}
+
+function saveTemplate() {
+  try { localStorage.setItem('homara_template', document.getElementById('template').value); } catch (e) {}
+}
+
+function resetTemplate() {
+  document.getElementById('template').value = DEFAULT_TEMPLATE;
+  saveTemplate();
+  showToast('Template reset');
+}
+
+/* ---------- ui helpers ---------- */
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function () { t.classList.remove('show'); }, 2500);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function (s) { s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+}
+
+function escapeHTML(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/* ---------- csv parsing ---------- */
+
+/* Quote-aware parser: "12 Smith St, Robina" no longer splits the row. */
+function parseCSV(text) {
+  text = text.replace(/^﻿/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  var rows = [];
+  var row = [], field = '', inQuotes = false;
+  for (var i = 0; i < text.length; i++) {
+    var ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else { inQuotes = false; }
+      } else { field += ch; }
+    } else {
+      if (ch === '"') { inQuotes = true; }
+      else if (ch === ',') { row.push(field); field = ''; }
+      else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+      else { field += ch; }
+    }
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(function (r) { return r.some(function (c) { return c.trim() !== ''; }); });
+}
+
+var NAME_KEYS   = ['name', 'owner name', 'owner', 'contact name', 'contact', 'full name', 'first name'];
+var STREET_KEYS = ['street', 'street name', 'road', 'street address', 'address', 'full address', 'property address', 'property'];
+var PHONE_KEYS  = ['mobile', 'mobile number', 'number', 'phone', 'phone number', 'cell', 'contact number', 'telephone', 'tel'];
+
+function findColumn(header, keys) {
+  var i, k;
+  for (k = 0; k < keys.length; k++) {
+    i = header.indexOf(keys[k]);
+    if (i > -1) return i;
+  }
+  for (k = 0; k < keys.length; k++) {
+    var key = keys[k];
+    i = header.findIndex(function (h) { return h.indexOf(key) > -1; });
+    if (i > -1) return i;
+  }
+  return -1;
+}
+
+function digitsOf(s) { return String(s).replace(/\D/g, ''); }
+
+function isPhoneLike(s) {
+  var d = digitsOf(s);
+  return d.length >= 6 && d.length <= 15;
+}
+
+function cleanPhone(s) {
+  var p = String(s).trim().replace(/[^\d+]/g, '');
+  if (p.indexOf('+') > 0) p = p.replace(/\+/g, '');
+  return p;
+}
+
+function setStatus(html, kind) {
+  var status = document.getElementById('file-status');
+  status.style.display = 'block';
+  status.innerHTML = html;
+  status.style.color = kind === 'error' ? 'var(--error)' : kind === 'warn' ? 'var(--warn)' : 'var(--success)';
+}
+
+function handleFile(file) {
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onerror = function () { setStatus("Couldn't read that file. Try saving it as CSV again.", 'error'); };
+  reader.onload = function (e) {
+    var rows = parseCSV(e.target.result);
+    contacts = [];
+    var noStreet = 0, dropped = 0;
+
+    if (!rows.length) { setStatus('That file looks empty.', 'error'); return; }
+
+    /* Work out which column is which. */
+    var header = rows[0].map(function (h) {
+      return h.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+    });
+    var iName = findColumn(header, NAME_KEYS);
+    var iStreet = findColumn(header, STREET_KEYS);
+    var iPhone = findColumn(header, PHONE_KEYS);
+    var hasHeader = (iName > -1 || iPhone > -1) && !rows[0].some(isPhoneLike);
+
+    var dataRows;
+    if (hasHeader) {
+      dataRows = rows.slice(1);
+      if (iName === -1) iName = 0;
+      if (iPhone === -1) iPhone = rows[0].length > 2 ? 2 : 1;
+      if (iStreet === iName || iStreet === iPhone) iStreet = -1;
+    } else {
+      /* No header row: Column A = Name, Column B = Street, Column C = Mobile. */
+      dataRows = rows;
+      iName = 0;
+      if (rows[0].length >= 3) { iStreet = 1; iPhone = 2; }
+      else { iStreet = -1; iPhone = 1; }
+    }
+
+    for (var r = 0; r < dataRows.length; r++) {
+      var cols = dataRows[r];
+      var name = (cols[iName] || '').trim();
+      var street = iStreet > -1 ? (cols[iStreet] || '').trim() : '';
+      var phoneRaw = (cols[iPhone] || '').trim();
+
+      /* Fallback: if the mapped cell is not a number, use the first cell that is. */
+      if (!isPhoneLike(phoneRaw)) {
+        var alt = '';
+        for (var k = 0; k < cols.length; k++) {
+          if (k !== iName && k !== iStreet && isPhoneLike(cols[k])) { alt = cols[k]; break; }
+        }
+        phoneRaw = alt ? alt.trim() : '';
+      }
+
+      if (!name || !isPhoneLike(phoneRaw)) { dropped++; continue; }
+      if (!street) noStreet++;
+      contacts.push({ name: name, street: street, phone: cleanPhone(phoneRaw) });
+    }
+
+    if (!contacts.length) {
+      setStatus('No valid contacts found. Check your CSV has Name, Street and Mobile columns.', 'error');
+      return;
+    }
+
+    var msg = contacts.length + ' contacts loaded &check;';
+    if (noStreet) msg += '<br>' + noStreet + ' with no street &mdash; {Street} will be blank for those.';
+    if (dropped) msg += '<br>' + dropped + ' row(s) skipped (missing name or mobile).';
+    setStatus(msg, (noStreet || dropped) ? 'warn' : 'success');
+    showToast(contacts.length + ' contacts ready');
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- message building ---------- */
+
+var RE_NAME = /\{\s*(name|nombre|first name|firstname)\s*\}/gi;
+var RE_STREET = /\{\s*(street name|streetname|street|calle|address|direccion|dirección)\s*\}/gi;
+
+/* If a row has no street, drop the whole "on {Street}" phrase rather than
+   leaving "...your property on ." in the message. */
+var RE_STREET_PHRASE = /\s*\b(on|at|in|en)\s*\{\s*(street name|streetname|street|calle|address|direccion|direcci\u00f3n)\s*\}/gi;
+
+function tidy(s) {
+  return s.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([.,!?;])/g, '$1');
+}
+
+function fillTemplate(tpl, c) {
+  var out = c.street ? tpl : tpl.replace(RE_STREET_PHRASE, '');
+  return tidy(out.replace(RE_NAME, c.name).replace(RE_STREET, c.street));
+}
+
+function previewHTML(tpl, c) {
+  var nameTag = '<span class="highlight">' + escapeHTML(c.name) + '</span>';
+  var out = escapeHTML(c.street ? tpl : tpl.replace(RE_STREET_PHRASE, ''));
+  var streetTag = '<span class="highlight">' + escapeHTML(c.street) + '</span>';
+  return tidy(out.replace(RE_NAME, nameTag).replace(RE_STREET, streetTag));
+}
+
+/* ---------- flow ---------- */
+
+function startSending() {
+  template = document.getElementById('template').value.trim();
+  if (!template) { showToast('Please write a message template first'); return; }
+  if (contacts.length === 0) { showToast('Please upload a CSV file first'); return; }
+  saveTemplate();
+  current = 0; sent = 0; skipped = 0;
+  showScreen('screen-sending');
+  loadContact();
+}
+
+function loadContact() {
+  if (current >= contacts.length) { showDone(); return; }
+  var c = contacts[current];
+  var initials = c.name.split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).join('').toUpperCase().slice(0, 2);
+  document.getElementById('contact-avatar').textContent = initials || '?';
+  document.getElementById('contact-name').textContent = c.name;
+  document.getElementById('contact-street').textContent = c.street || 'No street in file';
+  document.getElementById('contact-phone').textContent = c.phone;
+  document.getElementById('msg-preview').innerHTML = previewHTML(template, c);
+  var total = contacts.length;
+  var pct = Math.round((current / total) * 100);
+  document.getElementById('prog-label').textContent = 'Contact ' + (current + 1) + ' of ' + total;
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+}
+
+function openSMS() {
+  var c = contacts[current];
+  var msg = fillTemplate(template, c);
+  var encoded = encodeURIComponent(msg);
+  window.location.href = 'sms:' + c.phone + '&body=' + encoded;
+  setTimeout(function () {
+    sent++;
+    current++;
+    loadContact();
+  }, 1800);
+}
+
+function skipContact() {
+  skipped++;
+  current++;
+  showToast('Skipped');
+  loadContact();
+}
+
+function showDone() {
+  showScreen('screen-done');
+  document.getElementById('done-sub').textContent =
+    sent + ' sent, ' + skipped + ' skipped out of ' + contacts.length + ' contacts.';
+  document.getElementById('prog-fill').style.width = '100%';
+}
+
+function resetApp() {
+  contacts = [];
+  current = 0; sent = 0; skipped = 0;
+  document.getElementById('file-status').style.display = 'none';
+  document.getElementById('csvFile').value = '';
+  showScreen('screen-setup');
+}
+
+/* ---------- init ---------- */
+
+loadTemplate();
+document.getElementById('template').addEventListener('input', saveTemplate);
+
+var dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', function (e) { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', function () { dz.classList.remove('drag'); });
+dz.addEventListener('drop', function (e) { e.preventDefault(); dz.classList.remove('drag'); handleFile(e.dataTransfer.files[0]); });
+</script>
+</body>
+</html>
