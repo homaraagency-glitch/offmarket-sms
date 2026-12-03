@@ -95,7 +95,7 @@ textarea::placeholder{color:var(--text-hint)}
         </svg>
         <div class="upload-title">Tap to upload CSV</div>
         <div class="upload-sub">Your contacts list</div>
-        <div class="upload-format">Name, Street, Mobile</div>
+        <div class="upload-format">Name, Street, Mobile<br>(3 columns &mdash; header row optional)</div>
       </div>
       <div class="file-status" id="file-status"></div>
     </div>
@@ -106,7 +106,7 @@ textarea::placeholder{color:var(--text-hint)}
       </svg>
       Start sending
     </button>
-    <p class="hint">iMessage will open pre-filled for each contact.<br>Tap Send in iMessage, then come straight back.</p>
+    <p class="hint">Your messaging app opens pre-filled for each contact.<br>Tap Send, then come straight back.</p>
   </div>
 
   <!-- SCREEN 2: Sending -->
@@ -132,7 +132,10 @@ textarea::placeholder{color:var(--text-hint)}
         </div>
       </div>
       <div class="divider"></div>
-      <div class="lbl">Message preview</div>
+      <div class="lbl-row">
+        <div class="lbl">Message preview</div>
+        <button class="link-btn" onclick="copyMessage()">Copy text</button>
+      </div>
       <div class="msg-bubble" id="msg-preview"></div>
     </div>
 
@@ -148,7 +151,7 @@ textarea::placeholder{color:var(--text-hint)}
       <button class="btn-secondary" onclick="skipContact()">Skip this contact</button>
       <button class="btn-secondary" onclick="resetApp()">Start over</button>
     </div>
-    <p class="hint">After sending in iMessage, come back here and the next contact will be ready.</p>
+    <p class="hint">After sending, come back here and the next contact will be ready.<br>If the text does not come through, tap Copy text and paste it.</p>
   </div>
 
   <!-- SCREEN 3: Done -->
@@ -215,9 +218,25 @@ function escapeHTML(s) {
 
 /* ---------- csv parsing ---------- */
 
+/* Work out the separator: comma, semicolon (Spanish/European Excel) or tab. */
+function detectDelimiter(text) {
+  var line = text.split('\n').find(function (l) { return l.trim() !== ''; }) || '';
+  var counts = { ',': 0, ';': 0, '\t': 0 };
+  var inQuotes = false;
+  for (var i = 0; i < line.length; i++) {
+    var ch = line[i];
+    if (ch === '"') { inQuotes = !inQuotes; continue; }
+    if (!inQuotes && counts.hasOwnProperty(ch)) counts[ch]++;
+  }
+  if (counts[';'] > counts[','] && counts[';'] >= counts['\t']) return ';';
+  if (counts['\t'] > counts[','] && counts['\t'] > counts[';']) return '\t';
+  return ',';
+}
+
 /* Quote-aware parser: "12 Smith St, Robina" no longer splits the row. */
-function parseCSV(text) {
+function parseCSV(text, delim) {
   text = text.replace(/^﻿/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  delim = delim || ',';
   var rows = [];
   var row = [], field = '', inQuotes = false;
   for (var i = 0; i < text.length; i++) {
@@ -229,13 +248,26 @@ function parseCSV(text) {
       } else { field += ch; }
     } else {
       if (ch === '"') { inQuotes = true; }
-      else if (ch === ',') { row.push(field); field = ''; }
+      else if (ch === delim) { row.push(field); field = ''; }
       else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
       else { field += ch; }
     }
   }
   if (field !== '' || row.length) { row.push(field); rows.push(row); }
   return rows.filter(function (r) { return r.some(function (c) { return c.trim() !== ''; }); });
+}
+
+/* Legacy format: the whole row sat in ONE cell, e.g. "Maria Lopez, 0412345678".
+   If every row is a single field and they contain commas, split them back out. */
+function normalizeRows(rows) {
+  var allSingle = rows.every(function (r) { return r.length === 1; });
+  var anyComma = rows.some(function (r) { return r[0].indexOf(',') > -1; });
+  if (allSingle && anyComma) {
+    return rows.map(function (r) {
+      return r[0].split(',').map(function (c) { return c.trim(); });
+    });
+  }
+  return rows;
 }
 
 var NAME_KEYS   = ['name', 'owner name', 'owner', 'contact name', 'contact', 'full name', 'first name'];
@@ -281,7 +313,8 @@ function handleFile(file) {
   var reader = new FileReader();
   reader.onerror = function () { setStatus("Couldn't read that file. Try saving it as CSV again.", 'error'); };
   reader.onload = function (e) {
-    var rows = parseCSV(e.target.result);
+    var raw = e.target.result;
+    var rows = normalizeRows(parseCSV(raw, detectDelimiter(raw)));
     contacts = [];
     var noStreet = 0, dropped = 0;
 
@@ -397,16 +430,65 @@ function loadContact() {
   document.getElementById('prog-fill').style.width = pct + '%';
 }
 
+/* iOS wants  sms:NUMBER&body=...   (Apple's own quirk)
+   Android and everything else want  sms:NUMBER?body=...  (RFC 5724).
+   Sending the iOS form to Android loses the message text. */
+function isIOS(ua, touchPoints) {
+  ua = ua || (navigator.userAgent || '');
+  touchPoints = (touchPoints === undefined)
+    ? (navigator.maxTouchPoints || 0)
+    : touchPoints;
+  return /iPad|iPhone|iPod/.test(ua) || (/Mac/.test(ua) && touchPoints > 1);
+}
+
+function smsLink(phone, msg) {
+  return 'sms:' + phone + (isIOS() ? '&' : '?') + 'body=' + encodeURIComponent(msg);
+}
+
 function openSMS() {
   var c = contacts[current];
   var msg = fillTemplate(template, c);
-  var encoded = encodeURIComponent(msg);
-  window.location.href = 'sms:' + c.phone + '&body=' + encoded;
+  window.location.href = smsLink(c.phone, msg);
   setTimeout(function () {
     sent++;
     current++;
     loadContact();
   }, 1800);
+}
+
+/* Safety net: a few Android messaging apps ignore a pre-filled body. */
+function copyMessage() {
+  var c = contacts[current];
+  if (!c) return;
+  var msg = fillTemplate(template, c);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(msg).then(
+      function () { showToast('Message copied'); },
+      function () { fallbackCopy(msg); }
+    );
+  } else {
+    fallbackCopy(msg);
+  }
+}
+
+function fallbackCopy(msg) {
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = msg;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, msg.length);
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('Message copied');
+  } catch (e) {
+    showToast('Could not copy');
+  }
 }
 
 function skipContact() {
